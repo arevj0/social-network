@@ -1,0 +1,12 @@
+﻿one:
+  email: alice@example.com
+  password_digest: "placeholderhash123"
+  name: Alice
+  role: 0
+  banned: false
+two:
+  email: bob@example.com
+  password_digest: "placeholderhash123"
+  name: Bob
+  role: 0
+  banned: false
