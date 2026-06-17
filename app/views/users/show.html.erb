@@ -1,0 +1,127 @@
+﻿<div class="row">
+  <div class="col-md-8 mx-auto">
+    <div class="card mb-4">
+      <div class="card-body">
+        <% if @user.banned? %>
+          <div class="alert alert-danger">This user is banned</div>
+        <% end %>
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="d-flex gap-3">
+            <% if @user.avatar.attached? %>
+              <%= image_tag @user.avatar, class: "rounded-circle", style: "width: 80px; height: 80px; object-fit: cover;" %>
+            <% else %>
+              <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white" style="width: 80px; height: 80px; font-size: 32px;">
+                <%= @user.name.first.upcase %>
+              </div>
+            <% end %>
+            <div>
+            <h2>
+              <%= @user.name %>
+              <% if @user.moderator? %>
+                <span class="badge bg-info">Moderator</span>
+              <% end %>
+            </h2>
+            <p class="text-muted">@<%= @user.email.split("@").first %></p>
+            <p class="text-muted small">Joined <%= @user.created_at.strftime("%B %Y") %></p>
+            <p>
+              <strong><%= @user.posts.count %></strong> Posts &bull;
+              <strong><%= @user.followers.count %></strong> Followers &bull;
+              <strong><%= @user.following.count %></strong> Following
+            </p>
+            <% if @user.bio.present? %>
+              <p class="mb-0"><%= @user.bio %></p>
+            <% end %>
+            </div>
+          </div>
+          <div class="d-flex flex-column gap-2">
+            <% if current_user && current_user != @user %>
+              <% if current_user.following?(@user) %>
+                <%= button_to "Unfollow", user_follow_path(@user), method: :delete, class: "btn btn-secondary" %>
+              <% else %>
+                <%= button_to "Follow", user_follow_path(@user), method: :post, class: "btn btn-primary" %>
+              <% end %>
+            <% end %>
+            <% if moderator? && current_user != @user %>
+              <% if @user.banned? %>
+                <%= button_to "Unban User", user_ban_path(@user), method: :delete, class: "btn btn-outline-success btn-sm" %>
+              <% else %>
+                <%= button_to "Ban User", user_ban_path(@user), method: :post, class: "btn btn-outline-danger btn-sm", data: { confirm: "Ban this user?" } %>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Posts by <%= @user.name %></h3>
+    <% @posts.each do |post| %>
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <h5><%= post.user.name %></h5>
+            <small class="text-muted"><%= time_ago_in_words(post.created_at) %> ago</small>
+          </div>
+          <p class="card-text"><%= post.content %></p>
+
+          <div class="d-flex gap-2">
+            <% existing_like = current_user ? post.likes.find_by(user: current_user) : nil %>
+            <% if existing_like %>
+              <%= button_to "\u{1F44D} Unlike (#{post.likes.count})".html_safe, post_like_path(post, existing_like), method: :delete, class: "btn btn-sm btn-primary" %>
+            <% else %>
+              <%= button_to "\u{1F44D} Like (#{post.likes.count})".html_safe, post_likes_path(post), method: :post, class: "btn btn-sm btn-outline-primary" %>
+            <% end %>
+            <% if current_user == post.user || moderator? %>
+              <%= button_to "\u{1F5D1} Delete".html_safe, post_path(post), method: :delete, data: { confirm: "Sure?" }, class: "btn btn-sm btn-outline-danger" %>
+            <% end %>
+          </div>
+
+          <% if post.comments.any? %>
+            <div class="mt-3 border-top pt-2">
+              <strong>Comments:</strong>
+              <% post.comments.each do |comment| %>
+                <div class="ms-3 mt-2">
+                  <div class="small">
+                    <strong><%= comment.user.name %></strong>: <%= comment.content %>
+                    <% if current_user == comment.user || moderator? %>
+                      <%= button_to "x", post_comment_path(post, comment), method: :delete, class: "btn btn-sm btn-link p-0 text-danger", data: { confirm: "Delete comment?" } %>
+                    <% end %>
+                  </div>
+                  <div class="d-flex gap-2 mt-1">
+                    <% comment_like = current_user ? comment.comment_likes.find_by(user: current_user) : nil %>
+                    <% if comment_like %>
+                      <%= button_to "\u{1F44D} #{comment.comment_likes.count}".html_safe, post_comment_comment_like_path(post, comment, comment_like), method: :delete, class: "btn btn-sm btn-link p-0 text-primary" %>
+                    <% else %>
+                      <%= button_to "\u{1F44D} #{comment.comment_likes.count}".html_safe, post_comment_comment_likes_path(post, comment), method: :post, class: "btn btn-sm btn-link p-0 text-muted" %>
+                    <% end %>
+                    <a href="#" class="small text-muted reply-link" data-username="<%= comment.user.name %>">Reply</a>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+
+          <div class="mt-2">
+            <%= form_with model: [post, Comment.new], local: true, class: "d-flex gap-2 comment-form" do |f| %>
+              <%= f.text_field :content, class: "form-control form-control-sm comment-input", placeholder: "Write a comment..." %>
+              <%= f.submit "Reply", class: "btn btn-sm btn-primary" %>
+            <% end %>
+          </div>
+
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll(".reply-link").forEach(function (link) {
+    link.addEventListener("click", function (e) {
+      e.preventDefault();
+      const username = this.dataset.username;
+      const card = this.closest(".card-body");
+      const input = card.querySelector(".comment-input");
+      input.value = "@" + username + " ";
+      input.focus();
+    });
+  });
+</script>

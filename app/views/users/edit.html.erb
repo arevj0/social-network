@@ -1,0 +1,32 @@
+﻿<div class="row">
+  <div class="col-md-6 mx-auto">
+    <div class="card">
+      <div class="card-body">
+        <h3 class="card-title">Edit Profile</h3>
+
+        <% if @user.avatar.attached? %>
+          <div class="mb-3">
+            <%= image_tag @user.avatar, class: "rounded-circle", style: "width: 100px; height: 100px; object-fit: cover;" %>
+          </div>
+        <% end %>
+
+        <%= form_with model: @user, local: true, url: user_path(@user), method: :patch, multipart: true do |f| %>
+          <div class="mb-3">
+            <%= f.label :name %>
+            <%= f.text_field :name, class: "form-control", required: true %>
+          </div>
+          <div class="mb-3">
+            <%= f.label :bio, "About me" %>
+            <%= f.text_area :bio, rows: 3, class: "form-control", placeholder: "Tell us about yourself..." %>
+          </div>
+          <div class="mb-3">
+            <%= f.label :avatar, "Profile photo" %>
+            <%= f.file_field :avatar, class: "form-control", accept: "image/*" %>
+          </div>
+          <%= f.submit "Save Changes", class: "btn btn-primary w-100" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
